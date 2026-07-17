@@ -19,6 +19,10 @@ func TestToolCatalogue_AllToolsRegistered(t *testing.T) {
 		"imsi_audit_search", "imsi_override_get",
 		"imsi_override_set", "approval_create",
 		"remember", // Phase D1
+		// DarkNOC + ClickHouse + Axiom-usage tools added after the
+		// original catalogue; keep this list in registration order.
+		"darknoc_overview", "darknoc_faults", "darknoc_registry",
+		"clickhouse_schema", "axiom_daily_usage", "axiom_usage_summary",
 	}
 	if len(tools) != len(want) {
 		t.Fatalf("expected %d tools, got %d", len(want), len(tools))
@@ -33,8 +37,10 @@ func TestToolCatalogue_AllToolsRegistered(t *testing.T) {
 func TestToolCatalogue_Schema_NoRunCallbackLeak(t *testing.T) {
 	c := NewToolCatalogue("http://localhost:8080/api/v1")
 	schema := c.Schema()
-	if len(schema) != 11 {
-		t.Fatalf("expected 11 schema entries, got %d", len(schema))
+	// One schema entry per registered tool — assert against the live
+	// catalogue length so adding a tool can't silently desync this test.
+	if len(schema) != len(c.All()) {
+		t.Fatalf("expected %d schema entries (one per tool), got %d", len(c.All()), len(schema))
 	}
 	for i, s := range schema {
 		if _, ok := s["Run"]; ok {
