@@ -37,6 +37,84 @@ const TAB_META: Record<Tab, { label: string; accent: string }> = {
   loop:    { label: 'Loop',     accent: '#6ff2a0' },
 };
 
+interface SalesErrorDiagnosis {
+  readonly headline: string;
+  readonly causes: readonly string[];
+  readonly fix?: string;
+}
+
+/* Routes a poller error message into the right operator hint.
+   The previous static "VPN / Cloudflare WARP / firewall / creds"
+   list misled operators when the actual cause was a Postgres
+   schema mismatch (SIT primary doesn't have prod-only columns
+   like product_offering_item.product_offering_ref_id) — they'd
+   poke at WARP for half an hour while one env var would have
+   fixed it. Match on SQLSTATE first (precise) and then on
+   substring (catches errors without a SQLSTATE prefix). */
+function classifySalesError(msg: string): SalesErrorDiagnosis {
+  const m = msg.toLowerCase();
+  if (m.includes('42703') || m.includes('column') && m.includes('does not exist')) {
+    return {
+      headline: 'Schema mismatch — the SQL references a column that does not exist on the connected database.',
+      causes: [
+        'Sales poller is hitting SIT, but the rainOne / Loop CTEs reference prod-only columns (e.g. product_order_item.product_offering_ref_id).',
+        'A column was renamed on the target cluster.',
+      ],
+      fix: 'Set SALES_POLLER_CONNECTION_ID=axiom-prod (or your prod connection ID) and ensure the prod password is saved in Settings → Connections, then restart the backend.',
+    };
+  }
+  if (m.includes('42p01') || (m.includes('relation') && m.includes('does not exist'))) {
+    return {
+      headline: 'Missing table — the SQL references a table that does not exist on the connected database.',
+      causes: [
+        'Wrong database target (SIT vs PROD).',
+        'Table was moved or renamed (e.g. product.targets).',
+      ],
+      fix: 'Verify the table exists on the target cluster (Axiom Explorer → search the table name). If it is prod-only, set SALES_POLLER_CONNECTION_ID=axiom-prod.',
+    };
+  }
+  if (m.includes('3d000') || m.includes('database') && m.includes('does not exist')) {
+    return {
+      headline: 'Missing database — the connection cannot find the named database on this cluster.',
+      causes: [
+        'The cluster has the BSS split across hostnames; the database (party / product / customer / payment) lives on a different host.',
+      ],
+      fix: 'Confirm the connection in Settings points at the host that owns this database. On rain SIT, party + product live on different boxes.',
+    };
+  }
+  if (m.includes('28p01') || m.includes('password authentication failed')) {
+    return {
+      headline: 'Authentication rejected — the saved password is invalid or expired.',
+      causes: [
+        'Axiom credential rotated.',
+        'Password was nuked by an empty save in Settings.',
+      ],
+      fix: 'Settings → Connections → re-enter the password for the connection in use, then Save + Test.',
+    };
+  }
+  if (m.includes('connection refused') || m.includes('no route to host') || m.includes('timeout') || m.includes('i/o timeout') || m.includes('dial tcp')) {
+    return {
+      headline: 'Network — the backend could not reach the database.',
+      causes: [
+        'VPN / Cloudflare WARP dropped (Axiom prod is internal-only).',
+        'Windows Defender Firewall blocking outbound TCP.',
+        'Cluster maintenance window.',
+      ],
+      fix: 'Reconnect VPN, retry. If the box is reachable from DBeaver but not from here, check the firewall rule for the Go backend.',
+    };
+  }
+  // Fallback — unrecognised error class.
+  return {
+    headline: 'Sub-queries errored. Check the message below to identify the class:',
+    causes: [
+      'SQLSTATE 42703 = column missing → wrong DB / schema drift (set SALES_POLLER_CONNECTION_ID=axiom-prod).',
+      'SQLSTATE 42P01 = table missing → table renamed or wrong cluster.',
+      'SQLSTATE 28P01 = password rejected → re-enter creds in Settings.',
+      'No SQLSTATE = network / VPN / firewall.',
+    ],
+  };
+}
+
 export default function SalesPage() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('salesTab') as Tab) || 'rainone');
   const [snap, setSnap] = useState<SalesSnapshot | null>(null);
@@ -137,29 +215,46 @@ export default function SalesPage() {
           <div style={{ padding: 12, fontSize: 11 }}>Snapshot endpoint returned empty. Check backend logs.</div>
         </HudPanel>
       ) : (product.errors && product.errors.length > 0 && product.sales_count.total === 0) ? (
-        /* Poll ran but every sub-query failed — usually a network
-           block (Axiom unreachable) or expired credentials. Show
-           the underlying error so the operator can act, instead
-           of staring at zero tiles and wondering why. */
-        <HudPanel
-          title={`Sales poll failed · ${product.errors.length} errors`}
-          accent="#ff7b7b"
-          leading={<HudStatusLed color="#ff7b7b" animate />}
-        >
-          <div style={{ padding: 12, fontSize: 11 }}>
-            <div style={{ color: '#ff7b7b', marginBottom: 6 }}>
-              The backend reached Axiom but every sub-query errored. Common causes:
-            </div>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 10.5, opacity: 0.85 }}>
-              <li>VPN / Cloudflare WARP dropped (Axiom prod is internal-only)</li>
-              <li>Windows Defender Firewall blocking outbound TCP</li>
-              <li>Axiom credentials expired</li>
-            </ul>
-            <div style={{ marginTop: 8, fontSize: 10, opacity: 0.7, fontFamily: 'var(--font-mono, monospace)' }}>
-              first error: {product.errors[0].error.slice(0, 200)}
-            </div>
-          </div>
-        </HudPanel>
+        /* Poll ran but every sub-query failed. Classify the first
+           error so the hint matches reality — a Postgres SQLSTATE
+           42703 is "column doesn't exist", which is a schema /
+           wrong-DB-target problem, NOT a VPN drop. The previous
+           generic "VPN / firewall / creds" banner was misleading
+           operators into chasing the wrong root cause. */
+        (() => {
+          const firstErr = product.errors[0]?.error ?? '';
+          const diag = classifySalesError(firstErr);
+          return (
+            <HudPanel
+              title={`Sales poll failed · ${product.errors.length} errors`}
+              accent="#ff7b7b"
+              leading={<HudStatusLed color="#ff7b7b" animate />}
+            >
+              <div style={{ padding: 12, fontSize: 11 }}>
+                <div style={{ color: '#ff7b7b', marginBottom: 6 }}>
+                  {diag.headline}
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 10.5, opacity: 0.85 }}>
+                  {diag.causes.map((c) => <li key={c}>{c}</li>)}
+                </ul>
+                {diag.fix && (
+                  <div style={{
+                    marginTop: 8, padding: '6px 10px',
+                    background: 'rgba(0, 240, 255, 0.06)',
+                    border: '1px solid rgba(0, 240, 255, 0.25)',
+                    borderRadius: 4, fontSize: 10.5,
+                    fontFamily: 'var(--font-mono, monospace)',
+                  }}>
+                    fix: {diag.fix}
+                  </div>
+                )}
+                <div style={{ marginTop: 8, fontSize: 10, opacity: 0.7, fontFamily: 'var(--font-mono, monospace)' }}>
+                  first error: {firstErr.slice(0, 240)}
+                </div>
+              </div>
+            </HudPanel>
+          );
+        })()
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <ChannelRow product={product} />
