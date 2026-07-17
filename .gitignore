@@ -41,3 +41,7 @@ Thumbs.db
 # Claude Code local artefacts (audit logs, scheduler lock)
 .claude/logs/
 .claude/scheduled_tasks.lock
+
+# Python bytecode (rain-mcp)
+__pycache__/
+*.pyc
