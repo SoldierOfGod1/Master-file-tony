@@ -38,7 +38,7 @@ func darkNocEnabled() bool {
 // JSON `{enabled: false}` is friendlier than a 503.
 func (a *API) handleDarkNocConfig(w http.ResponseWriter, r *http.Request) {
 	dash := ""
-	if a.DarkNocGrafana != nil {
+	if a.DarkNocGrafana != nil && a.DarkNocGrafana.Configured() {
 		dash = a.DarkNocGrafana.DashboardUID()
 	}
 	jsonOK(w, map[string]any{

@@ -70,6 +70,16 @@ func (g *GrafanaProxy) SetDashboard(uid string) { g.dash = strings.TrimSpace(uid
 // which iframe URL to embed).
 func (g *GrafanaProxy) DashboardUID() string { return g.dash }
 
+// Configured reports whether an operator has actually wired a Grafana
+// connection. The config endpoint uses this to decide whether to
+// advertise the dashboard UID at all — pointing the frontend at a
+// Grafana iframe the operator never set up just renders a broken
+// frame, so we stay silent until a grafana row exists.
+func (g *GrafanaProxy) Configured() bool {
+	_, ok, err := g.connection()
+	return err == nil && ok
+}
+
 // connection looks up the operator-configured Grafana row. Returns
 // ok=false when no row exists — soft state.
 func (g *GrafanaProxy) connection() (store.Connection, bool, error) {
