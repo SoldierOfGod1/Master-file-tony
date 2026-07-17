@@ -39,7 +39,11 @@ if ($existing) {
 }
 
 # ---- 3. Build to %TEMP% — avoids a Windows ACL quirk where freshly-
-#         compiled Go binaries in this directory refuse to execute. ----
+#         compiled Go binaries in this directory refuse to execute.
+#         GOWORK=off isolates this module from any stray parent go.work
+#         (e.g. a sibling project's workspace) that would otherwise reject
+#         our ./cmd/server with "not one of the workspace modules". ----
+$env:GOWORK = "off"
 $exe = Join-Path $env:TEMP "sog-server.exe"
 Write-Host "building -> $exe"
 & go build -o $exe ./cmd/server
