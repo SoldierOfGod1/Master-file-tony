@@ -59,7 +59,12 @@ func NewClickHouseAdapter(s *store.Store, log *slog.Logger, registry []RegistryA
 		log:      log.With("component", "darknoc.clickhouse"),
 		conn:     "clickhouse-prod",
 		registry: registry,
-		client:   &http.Client{Timeout: 8 * time.Second},
+		// 20s HTTP client timeout. Was 8s — too tight for 24h scans
+		// over default.cloududn_events on cold paths (50B rows, 4-9s
+		// warm but 12-15s cold), which silently aborted before any
+		// route-level context budget mattered. Per-request callers
+		// stack a tighter context deadline on top when they need it.
+		client:   &http.Client{Timeout: 20 * time.Second},
 		limiter:  ratelimit.New("clickhouse", 20, 10),
 	}
 }
@@ -399,6 +404,30 @@ func (a *ClickHouseAdapter) TestConnection(ctx context.Context, c store.Connecti
 		return errors.New("clickhouse returned no rows for SELECT 1")
 	}
 	return nil
+}
+
+// Query is the public entry point for callers outside this package
+// (today: networkstate.Poller). Runs an arbitrary read-only SQL
+// against the configured ClickHouse connection and returns the
+// JSONEachRow-parsed rows. Same code path as the cached-route
+// queries — same rate-limiter, same auth, same error wrapping.
+//
+// Caller is responsible for query timeout (pass an appropriate
+// ctx) and for not running anything that could mutate state. The
+// adapter itself doesn't try to validate "is this a SELECT?" —
+// ClickHouse's HTTP interface defaults to read-only when the
+// configured user has no write grant, and the rain service.neo
+// account is read-only. Defence in depth comes from the upstream
+// auth, not from regex on the SQL string.
+func (a *ClickHouseAdapter) Query(ctx context.Context, sql string) ([]map[string]any, error) {
+	conn, ok, err := a.connection()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("clickhouse: no connection configured")
+	}
+	return a.queryRows(ctx, conn, sql)
 }
 
 // connection picks the ClickHouse row to use. Looks for the

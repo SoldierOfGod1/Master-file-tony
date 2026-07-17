@@ -434,4 +434,22 @@ var migrations = []string{
 	// global cap).
 	`ALTER TABLE cost_records ADD COLUMN user_id TEXT NOT NULL DEFAULT ''`,
 	`CREATE INDEX IF NOT EXISTS idx_cost_records_user_date ON cost_records(user_id, date DESC)`,
+
+	// network_state_history is the rolling 7-day trend buffer the
+	// State of the Network page reads from. One row per poll tick
+	// (default 30s = 2880 rows/day = ~20k rows/week, ~1MB on disk).
+	// We persist the rolled-up KPIs only — the per-minute trend
+	// stays in the live snapshot, this table is for the longer
+	// trend strip ("yesterday vs today" / "last week" comparisons).
+	`CREATE TABLE IF NOT EXISTS network_state_history (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+		total_events INTEGER NOT NULL DEFAULT 0,
+		faults INTEGER NOT NULL DEFAULT 0,
+		critical INTEGER NOT NULL DEFAULT 0,
+		breaching INTEGER NOT NULL DEFAULT 0,
+		active_slices INTEGER NOT NULL DEFAULT 0,
+		trust_score INTEGER NOT NULL DEFAULT 0
+	)`,
+	`CREATE INDEX IF NOT EXISTS idx_network_state_history_recorded ON network_state_history(recorded_at DESC)`,
 }

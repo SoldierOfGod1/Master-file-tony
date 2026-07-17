@@ -33,6 +33,7 @@ const AxiomExplorerPage = lazy(() => import('./pages/AxiomExplorerPage'))
 const SalesPage = lazy(() => import('./pages/SalesPage'))
 const ServicePage = lazy(() => import('./pages/ServicePage'))
 const DarkNocPage = lazy(() => import('./pages/DarkNocPage'))
+const NetworkStatePage = lazy(() => import('./pages/NetworkStatePage'))
 
 /* Tiny inline fallback while a route chunk is loading. Stays
    inside the main layout via the Outlet so the chrome doesn't
@@ -83,6 +84,7 @@ const router = createBrowserRouter([
       { path: 'sales', element: withSuspense(<SalesPage />) },
       { path: 'service', element: withSuspense(<ServicePage />) },
       { path: 'dark-noc', element: withSuspense(<DarkNocPage />) },
+      { path: 'network', element: withSuspense(<NetworkStatePage />) },
       { path: 'settings', element: withSuspense(<SettingsPage />) },
     ],
   },

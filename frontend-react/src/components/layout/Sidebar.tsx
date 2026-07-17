@@ -21,6 +21,7 @@ import {
   UserSearch,
   TrendingUp,
   Network,
+  Radio,
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
@@ -56,6 +57,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { path: '/sales',     icon: <TrendingUp size={18} />,    label: 'rain Sales' },
       { path: '/service',   icon: <Activity size={18} />,      label: 'rain Service' },
       { path: '/dark-noc',  icon: <Network size={18} />,       label: 'rain Dark NOC' },
+      { path: '/network',   icon: <Radio size={18} />,         label: 'State of the Network' },
       { path: '/clickup',   icon: <ListTodo size={18} />,      label: 'ClickUp' },
       { path: '/tasks',     icon: <KanbanSquare size={18} />,  label: 'Task Board' },
       { path: '/approvals', icon: <CheckSquare size={18} />,   label: 'Approvals' },
