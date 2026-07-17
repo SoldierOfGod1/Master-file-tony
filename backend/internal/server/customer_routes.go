@@ -680,12 +680,31 @@ func (a *API) handleCustomerLookup(w http.ResponseWriter, r *http.Request) {
 		}
 		// Fall back to legacy single-pool lookup so this endpoint still
 		// works against the SIT (merged-DB) cluster.
+		//
+		// When LookupProdOn fails because a per-domain database
+		// doesn't exist (axiom-sit-bss has a single `postgresdb`,
+		// not the prod-cluster split), the original error is
+		// confusing in the UI ("party pool: ... database 'party'
+		// does not exist"). The legacy fallback's own error
+		// (NotFoundError, schema mismatch, etc.) is far more useful,
+		// so prefer it whenever we ran the fallback.
 		pool, _, perr := a.selectPool(r)
 		if perr == nil {
-			if legacy, lerr := customer.Lookup(ctx, pool, a.Log, mode, value); lerr == nil {
+			legacy, lerr := customer.Lookup(ctx, pool, a.Log, mode, value)
+			if lerr == nil {
 				jsonOK(w, legacy)
 				return
 			}
+			var lnf *customer.NotFoundError
+			if errors.As(lerr, &lnf) {
+				jsonError(w, http.StatusNotFound, lnf.Error())
+				return
+			}
+			// Both attempts failed — surface legacy's error since
+			// that's the path the SIT-primary user actually expects
+			// to work.
+			jsonError(w, http.StatusBadGateway, lerr.Error())
+			return
 		}
 		jsonError(w, http.StatusBadGateway, err.Error())
 		return
@@ -713,22 +732,33 @@ func (a *API) handleCustomerByID(w http.ResponseWriter, r *http.Request) {
 	// a candidate from an axiom-prod search would fall back to the
 	// primary (e.g. SIT) where the individual id doesn't exist.
 	connOverride := strings.TrimSpace(r.URL.Query().Get("connection"))
-	view, err := customer.LookupProdOn(ctx, a.CustomerMgr, a.Log, connOverride, "id", id)
-	if err != nil {
-		// Fall back to single-pool legacy lookup.
-		view, err = customer.Lookup(ctx, pool, a.Log, "id", id)
-	}
-	_ = pool
-	if err != nil {
-		var nf *customer.NotFoundError
-		if errors.As(err, &nf) {
-			jsonError(w, http.StatusNotFound, nf.Error())
-			return
-		}
-		jsonError(w, http.StatusBadGateway, err.Error())
+	view, prodErr := customer.LookupProdOn(ctx, a.CustomerMgr, a.Log, connOverride, "id", id)
+	if prodErr == nil {
+		jsonOK(w, view)
 		return
 	}
-	jsonOK(w, view)
+	// Treat NotFound from the split-DB resolver as authoritative
+	// (it actually queried party.individual).
+	var nfProd *customer.NotFoundError
+	if errors.As(prodErr, &nfProd) {
+		jsonError(w, http.StatusNotFound, nfProd.Error())
+		return
+	}
+	// Fall back to single-pool legacy lookup. Same rationale as
+	// handleCustomerLookup — surface the legacy error when present,
+	// since the SIT-primary install never had the per-domain DBs in
+	// the first place.
+	legacy, lerr := customer.Lookup(ctx, pool, a.Log, "id", id)
+	if lerr == nil {
+		jsonOK(w, legacy)
+		return
+	}
+	var nfLegacy *customer.NotFoundError
+	if errors.As(lerr, &nfLegacy) {
+		jsonError(w, http.StatusNotFound, nfLegacy.Error())
+		return
+	}
+	jsonError(w, http.StatusBadGateway, lerr.Error())
 }
 
 // mapDBError converts a pool-selection error into an HTTP response. Keeps
