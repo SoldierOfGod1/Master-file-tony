@@ -100,6 +100,64 @@ func (e *Executor) Execute(req ExecuteRequest) (string, error) {
 	return e.ExecuteContext(context.Background(), req)
 }
 
+// sanitizeRunDir resolves the directory the Claude CLI should run in. It
+// expands a leading "~" to the user's home directory and, if the result is
+// empty or does not exist on disk, falls back to the repository root (or the
+// server's working directory). This keeps a stale or mistyped
+// default_project_dir — e.g. a "~/projects/frontend" carried over from another
+// machine — from 500-ing the chat endpoint with a chdir error.
+func sanitizeRunDir(log *slog.Logger, dir string) string {
+	expanded := expandHome(dir)
+	if expanded != "" {
+		if stat, err := os.Stat(expanded); err == nil && stat.IsDir() {
+			return expanded
+		}
+	}
+	fallback := repoRootOrCwd()
+	if dir != "" {
+		log.Warn("project dir missing — falling back",
+			"requested", dir, "fallback", fallback)
+	}
+	return fallback
+}
+
+// expandHome expands a leading "~" (either slash style) to the user's home
+// directory. Go's exec does not do shell tilde expansion, so a literal "~/x"
+// reaches chdir verbatim and fails on every platform.
+func expandHome(dir string) string {
+	if dir != "~" && !strings.HasPrefix(dir, "~/") && !strings.HasPrefix(dir, `~\`) {
+		return dir
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return dir
+	}
+	if dir == "~" {
+		return home
+	}
+	return filepath.Join(home, dir[2:])
+}
+
+// repoRootOrCwd walks up from the server's working directory to the nearest
+// ancestor containing a .git entry and returns it; if none is found it returns
+// the working directory itself. Both are guaranteed to exist.
+func repoRootOrCwd() string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return "."
+	}
+	for dir := wd; ; {
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return wd
+		}
+		dir = parent
+	}
+}
+
 // ExecuteContext is the context-aware variant the queue manager uses so it
 // can kill an in-flight CLI process via the Loop Operator panel.
 func (e *Executor) ExecuteContext(ctx context.Context, req ExecuteRequest) (string, error) {
@@ -128,7 +186,7 @@ func (e *Executor) ExecuteContext(ctx context.Context, req ExecuteRequest) (stri
 	// gets its own `.worktrees/<agent>` so concurrent /ask runs don't
 	// fight over the same filesystem. Best-effort: falls back to
 	// req.ProjectDir if the repo can't host a worktree.
-	runDir := resolveWorktree(ctx, e.log, req.ProjectDir, req.Agent)
+	runDir := resolveWorktree(ctx, e.log, sanitizeRunDir(e.log, req.ProjectDir), req.Agent)
 
 	cmd := exec.CommandContext(ctx, "claude", args...)
 	cmd.Dir = runDir
