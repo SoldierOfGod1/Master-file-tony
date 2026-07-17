@@ -948,6 +948,37 @@ func (a *API) handleListProjects(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, items)
 }
 
+// projectsRoot returns the parent directory under which new projects
+// are scaffolded when the create request omits localPath. Override
+// with the SOG_PROJECTS_ROOT environment variable; the default sits
+// next to the Master File repo on the operator's Windows box.
+func projectsRoot() string {
+	if r := strings.TrimSpace(os.Getenv("SOG_PROJECTS_ROOT")); r != "" {
+		return r
+	}
+	return `C:\Users\BaptistaManuel\Downloads\Process Automation Specialist\projects`
+}
+
+// sanitizeProjectFolderName turns a free-text project name into a
+// filesystem-safe folder name. Strips path separators and the
+// Windows-reserved characters, collapses whitespace to dashes, and
+// caps the result so we don't produce a 280-char folder.
+func sanitizeProjectFolderName(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	bad := []string{`\`, `/`, `:`, `*`, `?`, `"`, `<`, `>`, `|`}
+	for _, b := range bad {
+		name = strings.ReplaceAll(name, b, "-")
+	}
+	name = strings.Join(strings.Fields(name), "-")
+	if len(name) > 80 {
+		name = name[:80]
+	}
+	return name
+}
+
 func (a *API) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name        string `json:"name"`
@@ -969,6 +1000,24 @@ func (a *API) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	if body.Priority == "" {
 		body.Priority = "normal"
 	}
+
+	// Auto-scaffold a folder under PROJECTS_ROOT when the operator
+	// didn't supply one. Failure to mkdir is logged but non-fatal —
+	// the DB row still gets created so the project is editable from
+	// the UI; the operator can fix the path later.
+	if strings.TrimSpace(body.LocalPath) == "" {
+		folder := sanitizeProjectFolderName(body.Name)
+		if folder != "" {
+			candidate := filepath.Join(projectsRoot(), folder)
+			if err := os.MkdirAll(candidate, 0o755); err != nil {
+				a.Log.Warn("project folder mkdir failed",
+					"path", candidate, "error", err)
+			} else {
+				body.LocalPath = candidate
+			}
+		}
+	}
+
 	id := "proj-" + time.Now().Format("20060102150405")
 	now := time.Now().Format(time.RFC3339)
 	a.DB.Exec(`INSERT INTO projects
@@ -986,7 +1035,7 @@ func (a *API) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	jsonOK(w, map[string]string{"id": id})
+	jsonOK(w, map[string]string{"id": id, "localPath": body.LocalPath})
 }
 
 func (a *API) handleGetProject(w http.ResponseWriter, r *http.Request) {
