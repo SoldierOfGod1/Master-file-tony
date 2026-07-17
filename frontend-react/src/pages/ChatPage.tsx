@@ -195,7 +195,12 @@ function formatTime(iso: string): string {
   }
 }
 
-function truncateDir(dir: string, maxLen: number = 28): string {
+function truncateDir(dir: string | undefined | null, maxLen: number = 28): string {
+  // Defensive: older conversations created before the project_dir column
+  // existed serialise without the field, so the runtime value can be
+  // null/undefined even though the TS type says string. Crashing the
+  // whole ChatPage on render because of one legacy row is a bad trade.
+  if (!dir) return '';
   if (dir.length <= maxLen) return dir;
   return '...' + dir.slice(dir.length - maxLen + 3);
 }
@@ -216,9 +221,14 @@ function toDisplayMessage(m: Message): DisplayMessage {
 
 /* ----- Source Badge ----- */
 
-function SourceBadge({ source }: { readonly source: string }) {
+function SourceBadge({ source }: { readonly source?: string | null }) {
+  // Defensive: legacy conversations/messages created before the `source`
+  // column existed serialise without the field, so the runtime value can be
+  // null/undefined even though the TS type says string (same hazard as
+  // truncateDir above). Default missing source to the UI badge rather than
+  // crashing the whole ChatPage on render.
   const isDiscord =
-    source.toLowerCase() === 'discord';
+    (source ?? '').toLowerCase() === 'discord';
   return (
     <span
       className={`${styles.sourceBadge} ${
@@ -506,15 +516,30 @@ export default function ChatPage() {
     activeConvIdRef.current = activeConvId;
   }, [activeConvId]);
 
+  // Per-conversation message cache. Re-selecting a conversation we
+  // already viewed renders its last-known messages instantly; the
+  // network refetch then reconciles in the background. This is what
+  // makes the chat sidebar feel responsive instead of laggy.
+  const messagesCacheRef = useRef<Map<string, DisplayMessage[]>>(new Map());
+  const justSwitchedRef = useRef(false);
+
   /* ----- Auto-scroll ----- */
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  // Smooth scrolling animates the viewport which adds visible jank
+  // when we just dropped a whole conversation worth of messages into
+  // the DOM. Smooth only while a response streams in, instant on
+  // conversation switch and idle re-renders.
+  const scrollToBottom = useCallback((smooth: boolean) => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: smooth ? 'smooth' : 'auto',
+    });
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isWaiting, scrollToBottom]);
+    const smooth = (isStreaming || isWaiting) && !justSwitchedRef.current;
+    justSwitchedRef.current = false;
+    scrollToBottom(smooth);
+  }, [messages, isWaiting, isStreaming, scrollToBottom]);
 
   /* ----- Load conversations ----- */
 
@@ -536,12 +561,12 @@ export default function ChatPage() {
 
   const selectConversation = useCallback(async (id: string) => {
     setActiveConvId(id);
-    setMessages([]);
     setIsWaiting(false);
     setIsStreaming(false);
     setRealTokens(undefined);
     setResumeInfo(null);
     setModelHint(undefined);
+    justSwitchedRef.current = true;
     // Reset the per-stream id ref so replayed chunks aggregate into a
     // fresh streaming bubble (and any subsequent live chunk continues
     // appending to the same one). Without this reset a previous
@@ -549,17 +574,32 @@ export default function ChatPage() {
     // treat replayed chunks as a stale stream.
     streamingIdRef.current = -1;
 
-    // Order matters: load persisted messages FIRST so the DB
-    // state is in place, THEN apply replay chunks on top. If the DB
-    // load fired after replay, setMessages(dbMessages) would wipe
-    // the streaming bubble built from buffered chunks.
-    const [active, data] = await Promise.all([
+    // Render cached messages immediately for snap responsiveness.
+    // Falls through to the network fetch below which reconciles any
+    // out-of-band changes (e.g. a Discord-sourced reply that arrived
+    // while the user was viewing another conversation).
+    const cached = messagesCacheRef.current.get(id);
+    setMessages(cached ?? []);
+
+    // All three reads are independent — fan them out in parallel
+    // instead of awaiting usage sequentially after the active probe.
+    // Order still matters for replay (data must be set before replay
+    // chunks land on top), but those happen after the await.
+    const [active, data, usage] = await Promise.all([
       getConversationActive(id),
       getConversation(id),
+      getConversationUsage(id),
     ]);
 
+    // Stale-switch guard: if the user clicked away while these were
+    // in flight, drop the result rather than overwriting the new
+    // conversation's view.
+    if (activeConvIdRef.current !== id) return;
+
     if (data) {
-      setMessages(data.messages.map(toDisplayMessage));
+      const fresh = data.messages.map(toDisplayMessage);
+      messagesCacheRef.current.set(id, fresh);
+      setMessages(fresh);
     }
 
     // Phase C1 — resume indicator + Phase C1 follow-up replay.
@@ -567,6 +607,7 @@ export default function ChatPage() {
       setResumeInfo({ path: active.info.path, startedAt: active.info.started_at });
       setIsStreaming(true);
       const buffered = await getConversationReplay(id);
+      if (activeConvIdRef.current !== id) return;
       // activeConvIdRef gate inside applyChatPayload protects against
       // a stale switch landing replay events into the wrong conv.
       for (const ev of buffered) {
@@ -579,8 +620,6 @@ export default function ChatPage() {
       }
     }
 
-    // Pull the real token total from cost_records for this convo.
-    const usage = await getConversationUsage(id);
     if (usage) {
       setRealTokens(usage.total_tokens);
       setModelHint(usage.model);
