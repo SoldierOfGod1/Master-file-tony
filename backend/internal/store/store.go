@@ -22,8 +22,32 @@ func New(dbPath string, log *slog.Logger) (*Store, error) {
 		return nil, err
 	}
 
-	db, err := sql.Open("sqlite", dbPath+"?_journal_mode=WAL&_busy_timeout=5000")
+	// modernc.org/sqlite (the driver we import) does NOT recognise the
+	// mattn/go-sqlite3-style `_journal_mode=…&_busy_timeout=…` DSN
+	// keys — they were silently ignored, leaving the DB in the default
+	// DELETE journal with zero busy-timeout. Symptom: every concurrent
+	// reader (network-state poll, clickhouse poll, customer config
+	// fetch) raced for the file lock and the loser got
+	// `database is locked (5)` — Customer 360 lookups in particular
+	// blew up because their FIRST DB call resolves the connection
+	// list out of app_settings.
+	//
+	// Use the modernc-correct `_pragma=…(…)` form which is parsed and
+	// applied to every connection the pool opens. WAL is persistent
+	// at the DB-file level; busy_timeout (5s) is per-connection.
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
 	if err != nil {
+		return nil, err
+	}
+	// Belt-and-braces: re-issue the journal_mode pragma via Exec so
+	// that if the DSN key ever changes shape again we still surface
+	// a clear error here at startup rather than at first contention.
+	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err := db.Exec("PRAGMA busy_timeout=5000"); err != nil {
+		db.Close()
 		return nil, err
 	}
 
@@ -74,11 +98,4 @@ func (s *Store) migrate() error {
 	}
 	s.Log.Info("database migrations complete", "count", len(migrations))
 	return nil
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
