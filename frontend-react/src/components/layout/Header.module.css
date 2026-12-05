@@ -69,24 +69,16 @@
   flex-shrink: 0;
 }
 
-.gatewayOnline {
-  background: var(--neon-green);
-  box-shadow: 0 0 6px rgba(0, 255, 136, 0.5);
-  animation: pulseGreen 2s ease-in-out infinite;
+.gatewayQuiet {
+  background: var(--status-quiet);
 }
 
-.gatewayOffline {
-  background: var(--neon-red);
-  box-shadow: 0 0 6px rgba(255, 51, 85, 0.5);
+.gatewayWarn {
+  background: var(--status-warn);
 }
 
-@keyframes pulseGreen {
-  0%, 100% {
-    box-shadow: 0 0 4px rgba(0, 255, 136, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 12px rgba(0, 255, 136, 0.7), 0 0 24px rgba(0, 255, 136, 0.3);
-  }
+.gatewayBad {
+  background: var(--status-bad);
 }
 
 .gatewayLabel {

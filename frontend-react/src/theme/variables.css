@@ -21,6 +21,11 @@
   --neon-amber: #ffaa00;
   --neon-magenta: #ff00e5;
 
+  /* Shell status: grey while normal, colour only when someone must act. */
+  --status-quiet: var(--text-muted);
+  --status-warn: var(--neon-amber);
+  --status-bad: var(--neon-red);
+
   /* Text */
   --text-primary: rgba(255, 255, 255, 0.92);
   --text-secondary: rgba(255, 255, 255, 0.55);

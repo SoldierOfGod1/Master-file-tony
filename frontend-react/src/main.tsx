@@ -4,12 +4,13 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './theme/variables.css'
 import './theme/global.css'
 import './theme/glass.css'
-import App from './App'
+import App, { AppRoot } from './App'
 
 /* Route components are code-split. Each lazy() call becomes its
    own chunk so the initial bundle drops from ~620 kB to roughly
    the size of the entry + the first route. Pre-existing eager
    imports caused vite to pack all 22 pages into one chunk. */
+const ArcCorePage = lazy(() => import('./pages/ArcCorePage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const AgentFleetPage = lazy(() => import('./pages/AgentFleetPage'))
 const TaskBoardPage = lazy(() => import('./pages/TaskBoardPage'))
@@ -57,35 +58,47 @@ function withSuspense(node: React.ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>
 }
 
+/* "/" renders ARC CORE full-bleed, outside the sidebar/header chrome:
+   the design carries its own wordmark and its own clock, so the layout
+   would duplicate both. Every other route keeps the chrome. AppRoot wraps
+   both branches so they share one CommandCentre state. */
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <App />,
+    element: <AppRoot />,
     children: [
-      { index: true, element: withSuspense(<DashboardPage />) },
-      { path: 'chat', element: withSuspense(<ChatPage />) },
-      { path: 'agents', element: withSuspense(<AgentFleetPage />) },
-      { path: 'tasks', element: withSuspense(<TaskBoardPage />) },
-      { path: 'feed', element: withSuspense(<ActivityFeedPage />) },
-      { path: 'tools', element: withSuspense(<ToolsHubPage />) },
-      { path: 'health', element: withSuspense(<SystemHealthPage />) },
-      { path: 'logs', element: withSuspense(<LogTerminalPage />) },
-      { path: 'costs', element: withSuspense(<CostAnalyticsPage />) },
-      { path: 'security', element: withSuspense(<SecurityPage />) },
-      { path: 'approvals', element: withSuspense(<ApprovalsPage />) },
-      { path: 'projects', element: withSuspense(<ProjectsPage />) },
-      { path: 'pipelines', element: withSuspense(<PipelinesPage />) },
-      { path: 'documents', element: withSuspense(<DocumentsPage />) },
-      { path: 'office', element: withSuspense(<OfficePage />) },
-      { path: 'skills', element: withSuspense(<SkillsPage />) },
-      { path: 'clickup', element: withSuspense(<ClickUpPage />) },
-      { path: 'customer', element: withSuspense(<Customer360Page />) },
-      { path: 'axiom', element: withSuspense(<AxiomExplorerPage />) },
-      { path: 'sales', element: withSuspense(<SalesPage />) },
-      { path: 'service', element: withSuspense(<ServicePage />) },
-      { path: 'dark-noc', element: withSuspense(<DarkNocPage />) },
-      { path: 'network', element: withSuspense(<NetworkStatePage />) },
-      { path: 'settings', element: withSuspense(<SettingsPage />) },
+      { path: '/', element: withSuspense(<ArcCorePage />) },
+      {
+        element: <App />,
+        // Absolute paths: these used to be relative to a "/" parent, and
+        // that parent is now pathless. Absolute keeps every existing URL
+        // identical regardless of how the tree is nested.
+        children: [
+          { path: '/overview', element: withSuspense(<DashboardPage />) },
+          { path: '/chat', element: withSuspense(<ChatPage />) },
+          { path: '/agents', element: withSuspense(<AgentFleetPage />) },
+          { path: '/tasks', element: withSuspense(<TaskBoardPage />) },
+          { path: '/feed', element: withSuspense(<ActivityFeedPage />) },
+          { path: '/tools', element: withSuspense(<ToolsHubPage />) },
+          { path: '/health', element: withSuspense(<SystemHealthPage />) },
+          { path: '/logs', element: withSuspense(<LogTerminalPage />) },
+          { path: '/costs', element: withSuspense(<CostAnalyticsPage />) },
+          { path: '/security', element: withSuspense(<SecurityPage />) },
+          { path: '/approvals', element: withSuspense(<ApprovalsPage />) },
+          { path: '/projects', element: withSuspense(<ProjectsPage />) },
+          { path: '/pipelines', element: withSuspense(<PipelinesPage />) },
+          { path: '/documents', element: withSuspense(<DocumentsPage />) },
+          { path: '/office', element: withSuspense(<OfficePage />) },
+          { path: '/skills', element: withSuspense(<SkillsPage />) },
+          { path: '/clickup', element: withSuspense(<ClickUpPage />) },
+          { path: '/customer', element: withSuspense(<Customer360Page />) },
+          { path: '/axiom', element: withSuspense(<AxiomExplorerPage />) },
+          { path: '/sales', element: withSuspense(<SalesPage />) },
+          { path: '/service', element: withSuspense(<ServicePage />) },
+          { path: '/dark-noc', element: withSuspense(<DarkNocPage />) },
+          { path: '/network', element: withSuspense(<NetworkStatePage />) },
+          { path: '/settings', element: withSuspense(<SettingsPage />) },
+        ],
+      },
     ],
   },
 ])

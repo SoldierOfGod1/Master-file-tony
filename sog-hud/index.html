@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-view="hud">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOLDIER OF GOD</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Chakra+Petch:wght@300;400;500&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/hud.css">
+  <link rel="stylesheet" href="./css/observatory.css">
+</head>
+<body>
+
+<!-- ══ VIEW 1 — ARC CORE (cyan on navy) ═════════════════════════ -->
+<section class="view view--hud" data-view-id="hud" aria-label="Arc Core console">
+  <div class="hud__grid" aria-hidden="true"></div>
+  <div class="hud__scan" aria-hidden="true"></div>
+
+  <header class="hud__top">
+    <div class="hud__brand">
+      <div class="hud__brandline">
+        <span class="hud__dot" aria-hidden="true"></span>
+        <span class="hud__wordmark">SOLDIER OF GOD</span>
+      </div>
+      <span class="hud__substatus" data-bind="hud.status">SYS.INTERFACE // ONLINE</span>
+    </div>
+    <div class="hud__time">
+      <span class="hud__clock" data-bind="hud.clock">--:--:--</span>
+      <span class="hud__date" data-bind="hud.date"></span>
+      <span class="hud__zone" data-bind="hud.zone"></span>
+    </div>
+  </header>
+
+  <div class="hud__left" data-slot="hud.stats"></div>
+
+  <aside class="hud__right">
+    <div class="hud__panel-label">DIAGNOSTICS</div>
+    <div class="hud__metrics" data-slot="hud.metrics"></div>
+    <div class="hud__uptime">
+      <span>UPTIME</span><span class="hud__uptime-val" data-bind="hud.uptime">--:--:--</span>
+    </div>
+  </aside>
+
+  <div class="hud__core">
+    <div class="hud__ring hud__ring--1" aria-hidden="true"></div>
+    <div class="hud__ring hud__ring--2" aria-hidden="true"></div>
+    <div class="hud__ring hud__ring--3" aria-hidden="true"></div>
+    <div class="hud__sat hud__sat--1" aria-hidden="true"></div>
+    <div class="hud__sat hud__sat--2" aria-hidden="true"></div>
+    <canvas class="hud__orb" data-canvas="hud.orb"></canvas>
+    <div class="hud__core-label">
+      <div class="hud__core-title">ARC CORE</div>
+      <div class="hud__core-power"><span data-bind="hud.power">--</span> PWR</div>
+    </div>
+  </div>
+
+  <footer class="hud__bottom">
+    <div class="hud__wave-head">
+      <span data-bind="hud.audioLabel">AUDIO.STREAM // IDLE</span>
+      <span>48kHz &middot; GAIN <span data-bind="hud.gain">0.00</span></span>
+    </div>
+    <canvas class="hud__wave" data-canvas="hud.wave"></canvas>
+  </footer>
+</section>
+
+<!-- ══ VIEW 2 — OBSERVATORY CONSOLE (ember on ink) ══════════════ -->
+<section class="view view--obs" data-view-id="observatory" aria-label="Observatory console">
+  <div class="obs__vignette" aria-hidden="true"></div>
+  <div class="obs__scanlines" aria-hidden="true"></div>
+  <div class="obs__frame" aria-hidden="true"></div>
+
+  <header class="obs__head">
+    <span>PLATE 07 &mdash; OBSERVATORY CONSOLE</span>
+    <span data-bind="obs.date"></span>
+  </header>
+
+  <div class="obs__body">
+    <div class="obs__col">
+      <div>
+        <div class="obs__title">SOLDIER</div>
+        <div class="obs__titlerow">
+          <span class="obs__of">of</span>
+          <span class="obs__title">GOD</span>
+        </div>
+        <div class="obs__rule" aria-hidden="true"></div>
+        <p class="obs__lede">A single instrument for one operator. Readings are taken continuously and reported without ornament.</p>
+        <div class="obs__clockrow">
+          <span class="obs__clock" data-bind="obs.clock">--.--.--</span>
+          <span class="obs__zone">LOCAL MEAN TIME</span>
+        </div>
+      </div>
+      <div class="obs__stats" data-slot="obs.stats"></div>
+    </div>
+
+    <div class="obs__plotwrap">
+      <div class="obs__plot">
+        <canvas data-canvas="obs.plot"></canvas>
+        <div class="obs__figlabel">FIG. I &mdash; ORBITAL DISTRIBUTION</div>
+        <div class="obs__decl">
+          <div class="obs__decl-label">DECLINATION</div>
+          <div class="obs__decl-val" data-bind="obs.decl">+00&deg;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="obs__trace-wrap">
+    <div class="obs__trace-head">
+      <span data-bind="obs.audioLabel">TRACE &mdash; CONTINUOUS</span>
+      <span>AMPLITUDE <span data-bind="obs.amp">0.00</span></span>
+    </div>
+    <canvas class="obs__trace" data-canvas="obs.trace"></canvas>
+  </footer>
+</section>
+
+<!-- ══ Shared console: audio source + view switch ═══════════════ -->
+<div class="console" data-console>
+  <button class="console__btn" data-action="toggle-view" title="Switch design (V)">
+    <span data-bind="console.viewName">ARC CORE</span>
+  </button>
+  <div class="console__sep" aria-hidden="true"></div>
+  <button class="console__btn" data-action="src-mic"    title="Analyse microphone input">MIC</button>
+  <button class="console__btn" data-action="src-system" title="Analyse tab / system audio — pick a tab and tick 'Share tab audio'">SYSTEM</button>
+  <button class="console__btn" data-action="src-file"   title="Analyse an audio file">FILE</button>
+  <button class="console__btn" data-action="speak"      title="Speak a line through the analysed graph">SPEAK</button>
+  <button class="console__btn" data-action="src-idle"   title="Disconnect and return to synthetic idle">IDLE</button>
+  <div class="console__sep" aria-hidden="true"></div>
+  <span class="console__status" data-bind="console.status">IDLE &middot; SYNTHETIC</span>
+</div>
+
+<!-- Media element that TTS / file audio plays through. Routed into the
+     AnalyserNode, so anything it plays drives both waveforms for real. -->
+<audio data-voice-el crossorigin="anonymous" playsinline></audio>
+<input type="file" accept="audio/*" data-file-input hidden>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

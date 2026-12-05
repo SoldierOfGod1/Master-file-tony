@@ -43,6 +43,18 @@ function HexagonIcon() {
   );
 }
 
+function gatewayDotClass(status: WebSocketStatus): 'gatewayQuiet' | 'gatewayWarn' | 'gatewayBad' {
+  if (status === 'connected') return 'gatewayQuiet';
+  if (status === 'connecting') return 'gatewayWarn';
+  return 'gatewayBad';
+}
+
+function gatewayLabel(status: WebSocketStatus): string {
+  if (status === 'connected') return 'Online';
+  if (status === 'connecting') return 'Connecting';
+  return 'Offline';
+}
+
 export default function Header({ clock, gatewayStatus }: HeaderProps) {
   return (
     <header className={styles.header}>
@@ -59,14 +71,10 @@ export default function Header({ clock, gatewayStatus }: HeaderProps) {
       <div className={styles.right}>
         <div className={styles.gatewayGroup}>
           <span
-            className={`${styles.gatewayDot} ${
-              gatewayStatus === 'connected'
-                ? styles.gatewayOnline
-                : styles.gatewayOffline
-            }`}
+            className={`${styles.gatewayDot} ${styles[gatewayDotClass(gatewayStatus)]}`}
           />
           <span className={styles.gatewayLabel}>
-            Gateway {gatewayStatus === 'connected' ? 'Online' : 'Offline'}
+            Gateway {gatewayLabel(gatewayStatus)}
           </span>
         </div>
         <span className={styles.clock}>{clock}</span>

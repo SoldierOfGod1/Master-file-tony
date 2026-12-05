@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SOG console — tests</title>
+  <style>
+    body { margin: 0; padding: 24px 28px; background: #05080f; color: #7fe9ff;
+           font: 13px/1.6 ui-monospace, 'Share Tech Mono', monospace; }
+    h1 { font-size: 15px; letter-spacing: .2em; margin: 0 0 20px; }
+    h2 { font-size: 12px; letter-spacing: .12em; margin: 0 0 6px; font-weight: 400; }
+    .t { margin-bottom: 16px; padding-left: 12px; border-left: 2px solid rgba(95,230,255,.2); }
+    .t.pass h2 { color: #5fe6ff; }
+    .t.fail { border-left-color: #ff5d5d; }
+    .t.fail h2, h1.fail { color: #ff5d5d; }
+    h1.pass { color: #4ee39a; }
+    .c { white-space: pre; color: #3f6f86; font-size: 12px; }
+    .c.no { color: #ff8f8f; }
+    pre { color: #ff8f8f; font-size: 11px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="out">running…</div>
+  <script type="module" src="./tests.js"></script>
+</body>
+</html>

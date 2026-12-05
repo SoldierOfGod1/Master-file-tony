@@ -1,0 +1,58 @@
+{
+  "_comment": "Edit this file and the dashboard picks it up within ~4s — no reload, no restart. Numbers are the source of truth; driftPerMinute only animates the display between edits (set it to 0 to hold a figure perfectly still).",
+
+  "callsign": "SOLDIER OF GOD",
+  "status": "SYS.INTERFACE // ONLINE",
+  "bootedAt": "2026-07-26T06:14:00+02:00",
+
+  "voice": {
+    "ttsEndpoint": "http://127.0.0.1:8080/api/v1/voice/speak",
+    "greeting": "All systems online. What are we building today?"
+  },
+
+  "cards": [
+    {
+      "id": "revenue",
+      "label": "REVENUE",
+      "obsLabel": "REVENUE / MONTH",
+      "prefix": "$",
+      "value": 2384102,
+      "delta": "+4.7% MTD",
+      "note": "+4.7 AGAINST FORECAST",
+      "driftPerMinute": 137,
+      "spark": [4, 6, 5, 8, 7, 9, 7, 11, 10, 13]
+    },
+    {
+      "id": "downloads",
+      "label": "DOWNLOADS",
+      "obsLabel": "DOWNLOADS / TOTAL",
+      "prefix": "",
+      "value": 1284560,
+      "delta": "+1.2K TODAY",
+      "note": "+1,204 IN LAST 24H",
+      "driftPerMinute": 41,
+      "spark": [7, 6, 8, 7, 9, 8, 10, 9, 12, 11]
+    },
+    {
+      "id": "operators",
+      "label": "OPERATORS",
+      "obsLabel": "OPERATORS PRESENT",
+      "prefix": "",
+      "value": 842,
+      "delta": "STEADY",
+      "note": "STEADY",
+      "driftPerMinute": 0,
+      "spark": [8, 8, 9, 8, 9, 9, 8, 9, 9, 9]
+    }
+  ],
+
+  "diagnostics": [
+    { "name": "CPU LOAD", "value": 34 },
+    { "name": "MEMORY",   "value": 61 },
+    { "name": "NETWORK",  "value": 88 },
+    { "name": "SHIELD",   "value": 100 }
+  ],
+
+  "power": 98,
+  "declination": 27
+}

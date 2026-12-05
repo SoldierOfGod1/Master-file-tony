@@ -234,6 +234,9 @@ func NewRouter(api *API, hub *ws.Hub, staticDir string) http.Handler {
 	// atomic snapshot the poller refreshes every 30s.
 	RegisterNetworkStateRoutes(mux, api)
 
+	// Console voice — WAV for ?text= so the analyser hears real samples.
+	RegisterVoiceRoutes(mux, api)
+
 	// Static files (frontend) with SPA fallback for React Router
 	mux.HandleFunc("/", spaHandler(staticDir))
 

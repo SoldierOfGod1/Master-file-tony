@@ -10,13 +10,16 @@ export interface HudChipProps {
   /** Accent colour of the chip outline + text. */
   readonly color?: string;
   readonly className?: string;
+  /** Native tooltip. Source-health chips use it for the error or the latency. */
+  readonly title?: string;
 }
 
 /* Small pill with a translucent tint of the accent colour. */
-export function HudChip({ children, color = '#00f0ff', className = '' }: HudChipProps) {
+export function HudChip({ children, color = '#00f0ff', className = '', title }: HudChipProps) {
   return (
     <span
       className={`${hudStyles.chip} ${className}`}
+      title={title}
       style={{
         color,
         background: `${color}22`,

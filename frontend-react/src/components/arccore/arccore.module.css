@@ -1,0 +1,414 @@
+/* arccore.module.css — the ARC CORE HUD.
+ *
+ * Geometry, colours and timings are taken verbatim from the source design
+ * (Soldier Of God.dc.html). No media queries: narrow or short viewports
+ * are handled by lib/hud/fit.ts, which scales the whole composition
+ * instead of re-flowing it. Media queries would fight that — they key off
+ * the viewport, while a fitted view lays out in a larger logical box, so
+ * the core would shrink twice. */
+
+@keyframes spinCW   { to { transform: rotate(360deg); } }
+@keyframes spinCCW  { to { transform: rotate(-360deg); } }
+@keyframes coreBreath {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.04); }
+}
+@keyframes flick { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+@keyframes scan {
+  0%   { transform: translateY(-120px); }
+  100% { transform: translateY(100vh); }
+}
+
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 760px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: radial-gradient(130% 120% at 50% 42%, #0a1526 0%, #070d1a 45%, #04070e 100%);
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  color: #7fe9ff;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(95, 230, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 230, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 45%, #000 30%, transparent 90%);
+          mask-image: radial-gradient(120% 100% at 50% 45%, #000 30%, transparent 90%);
+}
+
+.scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background: linear-gradient(180deg, rgba(95, 230, 255, 0.06), transparent);
+  animation: scan 7s linear infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ── Top bar ──────────────────────────────────────────────── */
+.top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 26px 34px;
+  z-index: 3;
+}
+
+.brand { display: flex; flex-direction: column; gap: 6px; }
+.brandline { display: flex; align-items: center; gap: 12px; }
+
+.dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #5fe6ff;
+  box-shadow: 0 0 10px #5fe6ff, 0 0 22px #5fe6ff;
+  animation: flick 2.4s infinite;
+}
+.dotOffline {
+  background: #ff6b6b;
+  box-shadow: 0 0 10px #ff6b6b, 0 0 22px #ff6b6b;
+}
+
+.wordmark {
+  font-family: 'Chakra Petch', 'Orbitron', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  font-size: 19px;
+  color: #c9f6ff;
+  text-shadow: 0 0 14px rgba(95, 230, 255, 0.55);
+}
+
+.substatus {
+  letter-spacing: 0.34em;
+  font-size: 11px;
+  color: #3f6f86;
+  padding-left: 21px;
+}
+
+.time { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+.clock {
+  font-family: 'Chakra Petch', 'Orbitron', sans-serif;
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #d5f8ff;
+  text-shadow: 0 0 18px rgba(95, 230, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.date { letter-spacing: 0.32em; font-size: 12px; color: #4d84a0; }
+.zone { letter-spacing: 0.32em; font-size: 10px; color: #356178; }
+
+/* ── Rails ────────────────────────────────────────────────── */
+.left {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  z-index: 3;
+}
+
+.right {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-end;
+  z-index: 3;
+}
+
+.panelLabel {
+  letter-spacing: 0.34em;
+  font-size: 10px;
+  color: #3f6f86;
+  align-self: flex-start;
+}
+
+.metrics { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+
+.metricHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #6fbdd6;
+  margin-bottom: 6px;
+}
+.metricVal { color: #bff0ff; }
+
+.metricTrack {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(95, 230, 255, 0.1);
+  overflow: hidden;
+}
+.metricFill {
+  height: 100%;
+  background: linear-gradient(90deg, #2d8fb0, #7fe9ff);
+  box-shadow: 0 0 10px rgba(95, 230, 255, 0.7);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.metricFillWarn {
+  background: linear-gradient(90deg, #b06a3a, #ffb37f);
+  box-shadow: 0 0 10px rgba(255, 179, 127, 0.7);
+}
+
+.uptime {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(95, 230, 255, 0.14);
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #3f6f86;
+}
+.uptimeVal { color: #7fe9ff; font-variant-numeric: tabular-nums; }
+
+/* ── Stat card ────────────────────────────────────────────── */
+.card {
+  position: relative;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid rgba(95, 230, 255, 0.18);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(95, 230, 255, 0.05), rgba(95, 230, 255, 0.01));
+  box-shadow: inset 0 0 24px rgba(95, 230, 255, 0.06);
+  overflow: hidden;
+}
+.card::before,
+.card::after { content: ""; position: absolute; width: 14px; height: 14px; }
+.card::before {
+  top: 0; left: 0;
+  border-top: 1px solid #5fe6ff;
+  border-left: 1px solid #5fe6ff;
+}
+.card::after {
+  bottom: 0; right: 0;
+  border-bottom: 1px solid #5fe6ff;
+  border-right: 1px solid #5fe6ff;
+}
+
+.cardLabel {
+  letter-spacing: 0.34em;
+  font-size: 10px;
+  color: #4d84a0;
+  margin-bottom: 10px;
+}
+.cardFigure {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: 'Chakra Petch', 'Orbitron', sans-serif;
+}
+.cardPrefix {
+  font-size: 20px;
+  color: #7fe9ff;
+  text-shadow: 0 0 10px rgba(95, 230, 255, 0.5);
+}
+.cardValue {
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #d5f8ff;
+  text-shadow: 0 0 16px rgba(95, 230, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+.cardFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+.trend { font-size: 10px; letter-spacing: 0.18em; }
+.trendUp { color: #5aa88c; }
+.trendDown { color: #b06a6a; }
+.trendFlat { color: #4d84a0; }
+
+.spark { overflow: visible; }
+.spark polyline {
+  fill: none;
+  stroke: #5fe6ff;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px #5fe6ff);
+}
+
+/* ── Centrepiece ──────────────────────────────────────────── */
+.core {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: 520px;
+  height: 520px;
+  z-index: 2;
+}
+
+.ring { position: absolute; border-radius: 50%; will-change: transform; }
+.ring1 { inset: 0;    border: 1px solid  rgba(95, 230, 255, 0.14); animation: spinCW  46s linear infinite; }
+.ring2 { inset: 44px; border: 1px dashed rgba(95, 230, 255, 0.22); animation: spinCCW 32s linear infinite; }
+.ring3 { inset: 92px; border: 1px solid  rgba(95, 230, 255, 0.10); animation: spinCW  24s linear infinite; }
+
+.sat { position: absolute; border-radius: 50%; will-change: transform; }
+.sat1 {
+  left: 50%; top: 0;
+  width: 7px; height: 7px; margin-left: -3.5px;
+  background: #5fe6ff;
+  box-shadow: 0 0 12px #5fe6ff;
+  transform-origin: 3.5px 260px;
+  animation: spinCW 46s linear infinite;
+}
+.sat2 {
+  left: 50%; top: 44px;
+  width: 5px; height: 5px; margin-left: -2.5px;
+  background: #9af2ff;
+  box-shadow: 0 0 10px #9af2ff;
+  transform-origin: 2.5px 216px;
+  animation: spinCCW 32s linear infinite;
+}
+
+.orb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: coreBreath 5s ease-in-out infinite;
+}
+
+.coreLabel {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.coreTitle {
+  font-family: 'Chakra Petch', 'Orbitron', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.4em;
+  color: #d5f8ff;
+  text-shadow: 0 0 16px #5fe6ff;
+}
+.corePower {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: #4d84a0;
+  margin-top: 4px;
+}
+
+/* ── Bottom spectrum ──────────────────────────────────────── */
+.bottom {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 34px 26px;
+  z-index: 3;
+}
+.waveHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: #3f6f86;
+}
+.wave { width: 100%; height: 78px; }
+
+/* ── Operator console ─────────────────────────────────────── */
+.console {
+  position: fixed;
+  right: 16px;
+  bottom: 8px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: rgba(5, 12, 22, 0.72);
+  border: 1px solid rgba(95, 230, 255, 0.16);
+  color: #4d84a0;
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  opacity: 0.32;
+  transition: opacity 180ms ease;
+}
+.console:hover, .console:focus-within { opacity: 1; }
+
+.consoleBtn {
+  padding: 4px 8px;
+  border: 1px solid rgba(95, 230, 255, 0.2);
+  border-radius: 2px;
+  background: transparent;
+  color: #7fe9ff;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.consoleBtn:hover {
+  background: rgba(95, 230, 255, 0.1);
+  border-color: rgba(95, 230, 255, 0.5);
+  color: #d5f8ff;
+}
+.consoleBtn[aria-pressed="true"] {
+  background: rgba(95, 230, 255, 0.16);
+  border-color: #5fe6ff;
+  color: #d5f8ff;
+}
+.consoleBtn:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+
+.consoleSep { width: 1px; height: 12px; background: rgba(95, 230, 255, 0.2); }
+.consoleStatus { white-space: nowrap; }
+
+/* Way into the rest of the app. Deliberately quiet — Esc does the same. */
+.enter {
+  position: fixed;
+  left: 16px;
+  bottom: 12px;
+  z-index: 40;
+  padding: 6px 12px;
+  border: 1px solid rgba(95, 230, 255, 0.2);
+  border-radius: 2px;
+  background: rgba(5, 12, 22, 0.72);
+  color: #7fe9ff;
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-decoration: none;
+  opacity: 0.35;
+  transition: opacity 180ms ease, border-color 140ms ease, color 140ms ease;
+}
+.enter:hover, .enter:focus-visible {
+  opacity: 1;
+  border-color: rgba(95, 230, 255, 0.55);
+  color: #d5f8ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan, .ring, .sat, .orb, .dot {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -22,6 +22,7 @@ import {
   TrendingUp,
   Network,
   Radio,
+  Radar,
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
@@ -46,8 +47,11 @@ const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: '',
     items: [
-      { path: '/',       icon: <LayoutDashboard size={18} />, label: 'Dashboard' },
-      { path: '/chat',   icon: <MessageSquare size={18} />,  label: 'Chat' },
+      // "/" is the full-bleed ARC CORE screen, which renders outside this
+      // sidebar; the hex deck now lives at /overview.
+      { path: '/',         icon: <Radar size={18} />,            label: 'Arc Core' },
+      { path: '/overview', icon: <LayoutDashboard size={18} />, label: 'Dashboard' },
+      { path: '/chat',     icon: <MessageSquare size={18} />,   label: 'Chat' },
     ],
   },
   {

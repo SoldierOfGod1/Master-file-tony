@@ -5,7 +5,21 @@ import Header from './components/layout/Header'
 import { useClock } from './hooks/useClock'
 import styles from './App.module.css'
 
-function AppLayout() {
+/* Provider root. Sits ABOVE the layout so routes that render outside the
+   sidebar/header chrome — ArcCorePage at "/" — still share one
+   CommandCentre state, and therefore one WebSocket, with the rest of the
+   app. Nesting the provider inside the layout would give the landing
+   screen its own second connection. */
+export function AppRoot() {
+  return (
+    <CommandCentreProvider>
+      <Outlet />
+    </CommandCentreProvider>
+  )
+}
+
+/* The chrome: sidebar + header + padded content region. */
+export default function App() {
   const { state } = useCommandCentre()
   const clock = useClock()
 
@@ -19,13 +33,5 @@ function AppLayout() {
         </div>
       </div>
     </div>
-  )
-}
-
-export default function App() {
-  return (
-    <CommandCentreProvider>
-      <AppLayout />
-    </CommandCentreProvider>
   )
 }

@@ -1,0 +1,331 @@
+/* hud.css — VIEW 1 "ARC CORE": cyan-on-navy HUD.
+   Geometry, colours and timings are lifted verbatim from the source
+   design (Soldier Of God.dc.html); only the delivery changed from
+   inline styles to classes. */
+
+@keyframes sog-spinCW   { to { transform: rotate(360deg); } }
+@keyframes sog-spinCCW  { to { transform: rotate(-360deg); } }
+@keyframes sog-coreBreath {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.04); }
+}
+@keyframes sog-flick { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+@keyframes sog-scan {
+  0%   { transform: translateY(-120px); }
+  100% { transform: translateY(100vh); }
+}
+
+.view--hud {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 760px;
+  overflow: hidden;
+  background: radial-gradient(130% 120% at 50% 42%, #0a1526 0%, #070d1a 45%, #04070e 100%);
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  color: #7fe9ff;
+}
+
+.hud__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(95, 230, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 230, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 45%, #000 30%, transparent 90%);
+          mask-image: radial-gradient(120% 100% at 50% 45%, #000 30%, transparent 90%);
+}
+
+.hud__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background: linear-gradient(180deg, rgba(95, 230, 255, 0.06), transparent);
+  animation: sog-scan 7s linear infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ── Top bar ──────────────────────────────────────────────── */
+.hud__top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 26px 34px;
+  z-index: 3;
+}
+
+.hud__brand { display: flex; flex-direction: column; gap: 6px; }
+.hud__brandline { display: flex; align-items: center; gap: 12px; }
+
+.hud__dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #5fe6ff;
+  box-shadow: 0 0 10px #5fe6ff, 0 0 22px #5fe6ff;
+  animation: sog-flick 2.4s infinite;
+}
+
+.hud__wordmark {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  font-size: 19px;
+  color: #c9f6ff;
+  text-shadow: 0 0 14px rgba(95, 230, 255, 0.55);
+}
+
+.hud__substatus {
+  letter-spacing: 0.34em;
+  font-size: 11px;
+  color: #3f6f86;
+  padding-left: 21px;
+}
+
+.hud__time { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+.hud__clock {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #d5f8ff;
+  text-shadow: 0 0 18px rgba(95, 230, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.hud__date { letter-spacing: 0.32em; font-size: 12px; color: #4d84a0; }
+.hud__zone { letter-spacing: 0.32em; font-size: 10px; color: #356178; }
+
+/* ── Left / right panels ──────────────────────────────────── */
+.hud__left {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  z-index: 3;
+}
+
+.hud__right {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-end;
+  z-index: 3;
+}
+
+.hud__panel-label {
+  letter-spacing: 0.34em;
+  font-size: 10px;
+  color: #3f6f86;
+  align-self: flex-start;
+}
+
+.hud__metrics { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+
+.hud__metric-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #6fbdd6;
+  margin-bottom: 6px;
+}
+.hud__metric-val { color: #bff0ff; }
+
+.hud__metric-track {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(95, 230, 255, 0.1);
+  overflow: hidden;
+}
+.hud__metric-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2d8fb0, #7fe9ff);
+  box-shadow: 0 0 10px rgba(95, 230, 255, 0.7);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud__uptime {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(95, 230, 255, 0.14);
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #3f6f86;
+}
+.hud__uptime-val { color: #7fe9ff; font-variant-numeric: tabular-nums; }
+
+/* ── Stat card (ported from StatCard.dc.html) ─────────────── */
+.statcard {
+  position: relative;
+  width: 100%;
+  padding: 16px 18px;
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  border: 1px solid rgba(95, 230, 255, 0.18);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(95, 230, 255, 0.05), rgba(95, 230, 255, 0.01));
+  box-shadow: inset 0 0 24px rgba(95, 230, 255, 0.06);
+  overflow: hidden;
+}
+.statcard::before,
+.statcard::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+}
+.statcard::before {
+  top: 0; left: 0;
+  border-top: 1px solid #5fe6ff;
+  border-left: 1px solid #5fe6ff;
+}
+.statcard::after {
+  bottom: 0; right: 0;
+  border-bottom: 1px solid #5fe6ff;
+  border-right: 1px solid #5fe6ff;
+}
+
+.statcard__label {
+  letter-spacing: 0.34em;
+  font-size: 10px;
+  color: #4d84a0;
+  margin-bottom: 10px;
+}
+.statcard__figure {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: 'Chakra Petch', sans-serif;
+}
+.statcard__prefix {
+  font-size: 20px;
+  color: #7fe9ff;
+  text-shadow: 0 0 10px rgba(95, 230, 255, 0.5);
+}
+.statcard__value {
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #d5f8ff;
+  text-shadow: 0 0 16px rgba(95, 230, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+.statcard__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+.statcard__delta { font-size: 10px; letter-spacing: 0.18em; color: #5aa88c; }
+.statcard__delta--down { color: #b06a6a; }
+.statcard__spark { overflow: visible; }
+.statcard__spark polyline {
+  fill: none;
+  stroke: #5fe6ff;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px #5fe6ff);
+}
+
+/* ── Centrepiece ──────────────────────────────────────────── */
+.hud__core {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: 520px;
+  height: 520px;
+  z-index: 2;
+}
+
+.hud__ring { position: absolute; border-radius: 50%; will-change: transform; }
+.hud__ring--1 { inset: 0;     border: 1px solid  rgba(95, 230, 255, 0.14); animation: sog-spinCW  46s linear infinite; }
+.hud__ring--2 { inset: 44px;  border: 1px dashed rgba(95, 230, 255, 0.22); animation: sog-spinCCW 32s linear infinite; }
+.hud__ring--3 { inset: 92px;  border: 1px solid  rgba(95, 230, 255, 0.10); animation: sog-spinCW  24s linear infinite; }
+
+.hud__sat { position: absolute; border-radius: 50%; will-change: transform; }
+.hud__sat--1 {
+  left: 50%; top: 0;
+  width: 7px; height: 7px; margin-left: -3.5px;
+  background: #5fe6ff;
+  box-shadow: 0 0 12px #5fe6ff;
+  transform-origin: 3.5px 260px;
+  animation: sog-spinCW 46s linear infinite;
+}
+.hud__sat--2 {
+  left: 50%; top: 44px;
+  width: 5px; height: 5px; margin-left: -2.5px;
+  background: #9af2ff;
+  box-shadow: 0 0 10px #9af2ff;
+  transform-origin: 2.5px 216px;
+  animation: sog-spinCCW 32s linear infinite;
+}
+
+.hud__orb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: sog-coreBreath 5s ease-in-out infinite;
+}
+
+.hud__core-label {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.hud__core-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.4em;
+  color: #d5f8ff;
+  text-shadow: 0 0 16px #5fe6ff;
+}
+.hud__core-power {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: #4d84a0;
+  margin-top: 4px;
+}
+
+/* ── Bottom waveform ──────────────────────────────────────── */
+.hud__bottom {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 34px 26px;
+  z-index: 3;
+}
+.hud__wave-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: #3f6f86;
+}
+.hud__wave { width: 100%; height: 78px; }
+
+/* Narrow or short viewports are handled by util/fit.js, which scales the
+   whole composition down rather than re-flowing it. Media queries would
+   fight that: they key off the viewport, while the fitted view lays out
+   in a larger logical box — so the core would shrink twice. The design
+   stays fixed; only its scale changes. */

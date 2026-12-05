@@ -1,0 +1,129 @@
+/* base.css — shell, reset, view switching, shared console.
+   View-specific styling lives in hud.css / observatory.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Viewport-relative units, re-pointed at the fitted logical box by
+   util/fit.js. These defaults make them identical to vh/vw for the first
+   paint and whenever no scaling is in force. */
+:root { --vh: 1vh; --vw: 1vw; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #05080f;
+  overflow: hidden;
+}
+
+body { -webkit-font-smoothing: antialiased; }
+
+a { color: #5fe6ff; text-decoration: none; }
+a:hover { color: #9af2ff; }
+
+/* ── View switching ───────────────────────────────────────────
+   Exactly one <section class="view"> is visible, chosen by the
+   data-view attribute on <html>. Hidden views are display:none so
+   their canvases stop being laid out; their render loops are also
+   suspended in JS, which is what actually protects the frame budget. */
+.view { display: none; transform-origin: 0 0; }
+html[data-view="hud"]         .view--hud { display: block; }
+html[data-view="observatory"] .view--obs { display: block; }
+
+html[data-view="hud"]         { background: #05080f; }
+html[data-view="observatory"] { background: #0a0a09; }
+
+canvas { display: block; }
+
+/* ── Shared operator console ──────────────────────────────────
+   Fixed bottom-right. Deliberately understated so it never competes
+   with either design; fades back until hovered. */
+.console {
+  position: fixed;
+  right: 16px;
+  bottom: 8px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  opacity: 0.32;
+  transition: opacity 180ms ease;
+}
+.console:hover, .console:focus-within { opacity: 1; }
+
+.console__btn {
+  padding: 4px 8px;
+  border-radius: 2px;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  background: transparent;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.console__btn:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+
+.console__sep { width: 1px; height: 12px; }
+.console__status { white-space: nowrap; }
+
+/* Console colours track the active view so it belongs to whichever
+   design is on screen. */
+html[data-view="hud"] .console {
+  background: rgba(5, 12, 22, 0.72);
+  border: 1px solid rgba(95, 230, 255, 0.16);
+  color: #4d84a0;
+}
+html[data-view="hud"] .console__btn {
+  border: 1px solid rgba(95, 230, 255, 0.2);
+  color: #7fe9ff;
+}
+html[data-view="hud"] .console__btn:hover {
+  background: rgba(95, 230, 255, 0.1);
+  border-color: rgba(95, 230, 255, 0.5);
+  color: #d5f8ff;
+}
+html[data-view="hud"] .console__btn[aria-pressed="true"] {
+  background: rgba(95, 230, 255, 0.16);
+  border-color: #5fe6ff;
+  color: #d5f8ff;
+}
+html[data-view="hud"] .console__sep { background: rgba(95, 230, 255, 0.2); }
+html[data-view="hud"] .console__status { color: #4d84a0; }
+
+html[data-view="observatory"] .console {
+  background: rgba(10, 10, 9, 0.78);
+  border: 1px solid rgba(232, 228, 217, 0.16);
+  color: #6d6a61;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+html[data-view="observatory"] .console__btn {
+  border: 1px solid rgba(232, 228, 217, 0.18);
+  color: #e8e4d9;
+}
+html[data-view="observatory"] .console__btn:hover {
+  background: rgba(255, 77, 28, 0.12);
+  border-color: rgba(255, 77, 28, 0.6);
+  color: #ff4d1c;
+}
+html[data-view="observatory"] .console__btn[aria-pressed="true"] {
+  background: rgba(255, 77, 28, 0.16);
+  border-color: #ff4d1c;
+  color: #ff4d1c;
+}
+html[data-view="observatory"] .console__sep { background: rgba(232, 228, 217, 0.18); }
+html[data-view="observatory"] .console__status { color: #6d6a61; }
+
+/* ── Reduced motion ───────────────────────────────────────────
+   CSS-driven spin/pulse is disabled. The canvas loops throttle
+   themselves separately (see util/loop.js). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
