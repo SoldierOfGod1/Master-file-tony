@@ -11,3 +11,4 @@ Add a Job the moment you find yourself explaining the same task twice.
 
 ## Notes in this folder
 - [[Launch the SOG Stack]] — bring up the full local Soldier of God stack (backend + Vite + browser).
+- [[Install rain SOG]] — clone `ai-team/sog` into WSL and link `/sog`. Different program from the command centre.
